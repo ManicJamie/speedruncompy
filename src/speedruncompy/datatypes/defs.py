@@ -220,6 +220,7 @@ class GameRules(SpeedrunModel):
     """May apply to categories or values."""
     id: str
     rules: str
+    rulesUpdatedAt: Timestamp_ | None
 
 class GameStats(SpeedrunModel):
     gameId: str
