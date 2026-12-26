@@ -157,7 +157,24 @@ class Series(SpeedrunModel):
     officialGameCount: Int64_
     staticAssets: list[StaticAsset] = []
 
-class GameBase(SpeedrunModel):
+class GameStubMinimal(SpeedrunModel): # TODO: tidy
+    id: str
+    name: str
+    url: str
+    type: Literal["game", "series"]
+    releaseDate: Date | None = None
+    coverPath: str | None = None
+
+class GameStub(GameStubMinimal):
+    addedAt: Timestamp_
+    platformIds: list[str] = []
+    runCount: Int64_
+    activePlayerCount: Int64_
+    totalPlayerCount: Int64_
+    baseGameId: str | None = None
+    gameTypeIds: list[GameType] = []
+
+class Game(SpeedrunModel):
 
     id: str
     name: str
@@ -186,8 +203,6 @@ class GameBase(SpeedrunModel):
     totalPlayerCount: Int64_
     boostReceivedCount: Int64_
     boostDistinctDonorsCount: Int64_
-    rules: str | None = None
-    rulesUpdatedAt: Timestamp_ | None = None
     viewPowerLevel: SitePowerLevel
     websiteUrl: str | None = None
     discordUrl: str | None = None
@@ -197,11 +212,14 @@ class GameBase(SpeedrunModel):
     staticAssets: list[StaticAsset] = []
     embargoEndsAt: Timestamp_ | None = None
     embargoText: str | None = None
-
-class Game(GameBase):
     platformIds: list[str] = []
     regionIds: list[str] = []
     gameTypeIds: list[GameType] = []
+
+class GameRules(SpeedrunModel):
+    """May apply to categories or values."""
+    id: str
+    rules: str
 
 class GameStats(SpeedrunModel):
     gameId: str
@@ -243,8 +261,6 @@ class Category(SpeedrunModel):
     playerMatchMode: PlayerMatchMode
     timeDirection: TimeDirection
     enforceMs: bool
-    rules: str | None = None
-    rulesUpdatedAt: Timestamp_ | None = None
     archived: bool | None = None
 
 class Variable(SpeedrunModel):
@@ -275,8 +291,6 @@ class Value(SpeedrunModel):
     position: Int64_
     variableId: str
     isMisc: bool | None = None
-    rules: str | None = None
-    rulesUpdatedAt: Timestamp_ | None = None
     archived: bool
 
 class Level(SpeedrunModel):
@@ -286,8 +300,6 @@ class Level(SpeedrunModel):
     name: str
     url: str
     position: Int64_
-    rules: str | None = None
-    rulesUpdatedAt: Timestamp_ | None = None
     archived: bool
 
 class Platform(SpeedrunModel):
@@ -297,7 +309,13 @@ class Platform(SpeedrunModel):
     url: str
     year: Int64_
 
-class ArticleBase(SpeedrunModel):
+class ArticleStub(SpeedrunModel):
+    id: str
+    slug: str
+    title: str
+    summary: str
+
+class Article(SpeedrunModel):
     id: str
     slug: str
     title: str
@@ -315,8 +333,6 @@ class ArticleBase(SpeedrunModel):
     userId: str | None = None
     editorId: str | None = None
     stickyEndsAt: Timestamp_ | None = None  # TODO: doc lists as non-optional, check
-
-class Article(ArticleBase):
     publishTags: list[str] = []
 
 class News(SpeedrunModel):
@@ -365,11 +381,12 @@ class AvatarDecoration(SpeedrunModel):
     color2Id: str | None = None
     """Defaults to username's color2Id"""
 
-class UserBase(SpeedrunModel):
+class User(SpeedrunModel):
     id: str
     name: str
     altname: str | None = None
     url: str
+    pronouns: list[str] = []
     powerLevel: SitePowerLevel
     """Site-level, 1 is default, Meta is 4"""
     color1Id: str
@@ -387,9 +404,6 @@ class UserBase(SpeedrunModel):
     supporterIconPosition: IconPosition | None = None
     titleId: str | None = None
     """ID for a title given for completing a Challenge"""
-
-class User(UserBase):
-    pronouns: list[str] = []
 
 class UserStats(SpeedrunModel):
     userId: str
@@ -440,6 +454,13 @@ class UserGameRunnerStats(SpeedrunModel):
     uniqueCategories: Int64_
     minVerifiedAt: Date | None = None
     maxVerifiedAt: Date | None = None
+
+class OverallRunnerStats(SpeedrunModel):
+    uniqueGames: Int64_
+    uniqueCategories: Int64_
+    uniqueLevels: Int64_
+    minRunDate: Date | None = None
+    maxRunDate: Date | None = None
 
 class GameOrderGroup(SpeedrunModel):
     id: str
@@ -607,33 +628,39 @@ class ChallengeGlobalRanking(SpeedrunModel):
     thirdPlaces: Int64_
     challengesEntered: Int64_
 
-class Challenge(SpeedrunModel):
-
+class ChallengeBase(SpeedrunModel):
     id: str
     name: str
-    announcement: str
     url: str
     gameId: str
-    createdAt: Timestamp_
-    updatedAt: Timestamp_
     startsAt: Timestamp_
     endsAt: Timestamp_
+    type: int  # TODO: enum
     state: ChallengeState
+    phase: int  # TODO: enum
     description: str
+    enforceMs: bool
+    coverImagePath: str
+    prizeConfig: ChallengePrizeConfig
+
+class ChallengeStub(ChallengeBase):
+    participationTitleId: str
+
+class Challenge(ChallengeBase):
+
+    announcement: str
+    createdAt: Timestamp_
+    updatedAt: Timestamp_
     rules: str
     rulesUpdatedAt: Timestamp_ | None = None
     numPlayers: Int64_
     exactPlayers: bool
     playerMatchMode: PlayerMatchMode
     timeDirection: TimeDirection
-    enforceMs: bool
-    coverImagePath: str
     challengeRules: str
     challengeRulesUpdatedAt: Timestamp_ | None = None
     runCommentsMode: PermissionType
-    prizeConfig: ChallengePrizeConfig
-    type: int  # TODO: enum
-    phase: int  # TODO: enum
+
 
 class ChallengeRun(SpeedrunModel):
 
@@ -733,13 +760,15 @@ class Leaderboard(SpeedrunModel):
         "variables": "_variableDict",
     })
 
-class Guide(SpeedrunModel):
+class GuideStub(SpeedrunModel):
     id: str
     name: str
-    text: str
     updatedAt: Timestamp_
     userId: str
     gameId: str
+
+class Guide(GuideStub):
+    text: str
 
 class Resource(SpeedrunModel):
     id: str
@@ -905,7 +934,7 @@ class Session(SpeedrunModel):
     disableThemes: bool
     csrfToken: str
     networkToken: str | None = None
-    gameList: list[Game] = []
+    gameList: list[GameStubMinimal] = []
     gameFollowerList: list[GameFollower] = []
     gameModeratorList: list[GameModerator] = []
     gameRunnerList: list[GameRunner] = []

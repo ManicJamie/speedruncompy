@@ -27,15 +27,15 @@ class r_Ok(SpeedrunModel):
 
 class r_GetArticle(SpeedrunModel):
     article: Article
-    relatedArticleList: list[ArticleBase] = []
-    gameList: list[GameBase] = []
-    userList: list[UserBase] = []
+    relatedArticleList: list[ArticleStub] = []
+    gameList: list[GameStubMinimal] = []
+    userList: list[User] = []
 
 
 class r_GetArticleList(SpeedrunModel):
-    articleList: list[Article] = []
+    articleList: list[ArticleStub] = []
     pagination: Pagination
-    gameList: list[Game] = []
+    gameList: list[GameStubMinimal] = []
     userList: list[User] = []
 
     _articleDict: dict[str, Article]
@@ -142,13 +142,16 @@ class r_GetGameData(SpeedrunModel):
     game: Game
     categories: list[Category] = []
     levels: list[Level] = []
-    moderators: list[GameModerator] = []
     platforms: list[Platform] = []
-    regions: list[Region] = []
-    theme: Theme | None = None
-    users: list[UserBase] = []
     values: list[Value] = []
     variables: list[Variable] = []
+
+class r_GetGameRules(SpeedrunModel):
+    gameRules: str
+    gameRulesUpdatedAt: Timestamp_ | None = None
+    categories: list[GameRules] = []
+    levels: list[GameRules] = []
+    values: list[GameRules] = []
 
 
 class r_GetGameLeaderboard(SpeedrunModel):
@@ -187,7 +190,7 @@ class r_GetGameLevelSummary(SpeedrunModel):
 
 
 class r_GetGameList(SpeedrunModel):
-    gameList: list[Game] = []
+    gameList: list[GameStub] = []
     platformList: list[Platform] = []
     pagination: Pagination
 
@@ -215,7 +218,7 @@ class r_GetGameSummary(SpeedrunModel):
     newsList: list[News] = []
     gameStats: list[GameStats] = []
     stats: GameStats
-    relatedGames: list[Game] = []
+    relatedGames: list[GameStub] = []
     seriesList: list[Series] = []
     platformList: list[Platform] = []
     theme: Theme
@@ -240,7 +243,7 @@ class r_GetGuide(SpeedrunModel):
 
 
 class r_GetGuideList(SpeedrunModel):
-    guideList: list[Guide] = []
+    guideList: list[GuideStub] = []
     users: list[User] = []
 
 
@@ -268,6 +271,7 @@ class r_GetNews(SpeedrunModel):
 class r_GetNewsList(SpeedrunModel):
     newsList: list[News] = []
     users: list[User] = []
+    pagination: Pagination
 
 
 class r_GetResourceList(SpeedrunModel):
@@ -289,7 +293,7 @@ class r_GetRun(SpeedrunModel):
 
 
 class r_GetSearch(SpeedrunModel):
-    gameList: list[Game] = []
+    gameList: list[GameStub] = []
     newsList: list[News] = []
     pageList: list[Article] = []
     seriesList: list[Series] = []
@@ -316,8 +320,8 @@ class r_GetSeriesList(SpeedrunModel):
 class r_GetSeriesSummary(SpeedrunModel):
     series: Series
     forum: Forum
-    gameList: list[Game] = []
-    secondaryGameList: list[Game] = []
+    gameList: list[GameStub] = []
+    secondaryGameList: list[GameStub] = []
     """Appears to be unused as of 2026-06-27."""
     moderatorList: list[SeriesModerator] = []
     platformList: list[Platform] = []
@@ -332,7 +336,7 @@ class r_GetSeriesSummary(SpeedrunModel):
 
 
 class r_GetStreamList(SpeedrunModel):
-    gameList: list[Game] = []
+    gameList: list[GameStubMinimal] = []
     streamList: list[Stream] = []
     userList: list[User] = []
     pagination: Pagination
@@ -379,7 +383,7 @@ class r_GetUserLeaderboard(SpeedrunModel):
     values: list[Value] = []
     variables: list[Variable] = []
     followedGameIds: list[str] = []
-    challengeList: list[Challenge] = []
+    challengeList: list[ChallengeStub] = []
     challengeRunList: list[ChallengeRun] = []
 
 
@@ -392,10 +396,11 @@ class r_GetUserSummary(SpeedrunModel):
     userGameModeratorStats: list[UserModerationStats] = []
     userGameRunnerStats: list[UserGameRunnerStats] = []
     userSocialConnectionList: list[UserSocialConnection] = []
-    games: list[Game] = []
+    games: list[GameStubMinimal] = []
     theme: Theme | None = None
     titleList: list[Title] = []
     noIndex: bool
+    runnerStats: OverallRunnerStats
 
 
 class r_GetUserComments(SpeedrunModel):
@@ -437,12 +442,9 @@ class r_GetUserComments(SpeedrunModel):
 
 class r_GetUserPopoverData(SpeedrunModel):
     user: User
-    userProfile: UserReducedProfile
-    userStats: UserStats
-    userSocialConnectionList: list[UserSocialConnection] = []
     games: list[Game] = []
     """Contains games sometimes:tm:"""
-    titleList: list[Title] = []
+    title: str | None = None
 
 
 class r_GetTitleList(SpeedrunModel):
@@ -522,7 +524,7 @@ class r_GetGameSettings(SpeedrunModel):
 
 
 class r_GetModerationGames(SpeedrunModel):
-    games: list[Game] | None = None
+    games: list[GameStubMinimal] | None = None
     """Is null when not logged in."""
     gameModerationStats: list[GameModerationStats] | None = None
     """Is null when not logged in."""
@@ -590,7 +592,7 @@ class r_GetRunSettings(SpeedrunModel):
 class r_GetSeriesSettings(SpeedrunModel):
     settings: SeriesSettings
     moderatorList: list[SeriesModerator] = []
-    gameList: list[Game] = []
+    gameList: list[GameStubMinimal] = []
     theme: Theme
     userList: list[User] = []
 
@@ -668,7 +670,9 @@ class r_PutUserSupporterNewSubscription(SpeedrunModel):
 
 class r_PutAuthLogin(SpeedrunModel):
     loggedIn: bool
-    tokenChallengeSent: bool | None = None
+    totpRequired: bool | None = None
+    signingInUser: User | None = None
+
 
 class r_PutAuthSignup(SpeedrunModel):
     loggedIn: bool
@@ -727,7 +731,7 @@ class r_GetUserDataExport(SpeedrunModel):
     commentList: list[Comment] = []
     conversationList: list[ConversationLightweight] = []
     gameFollowerList: list[GameFollower] = []
-    guideList: list[Guide] = []
+    guideList: list[GuideStub] = []
     likeList: list[Like] = []
     messageList: list[ConversationMessage] = []
     newsList: list[News] = []

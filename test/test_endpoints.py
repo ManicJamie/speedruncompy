@@ -90,7 +90,7 @@ def check_api_conformance():
 
 
 def log_result(result: SpeedrunModel):
-    logging.debug(result.model_dump_json())  # noqa: LOG015
+    logging.debug(result.model_dump_json(indent=1))  # noqa: LOG015
 
 
 class TestGeneric:
@@ -187,17 +187,6 @@ class TestGetRequests:
     api = SpeedrunClient("Test")
     api.PHPSESSID = SESSID
 
-    def test_GetGameLeaderboard(self):
-        result = GetGameLeaderboard(gameId=game_id, categoryId=category_id).perform_sync()
-        log_result(result)
-        check_model_coverage(result)
-
-    def test_GetGameLeaderboard_paginated(self):
-        result = GetGameLeaderboard(gameId=game_id, categoryId=category_id).perform_all_sync(max_pages=5)
-        log_result(result)
-        assert len(result.leaderboard._runDict) == 1000
-        check_model_coverage(result)
-
     def test_GetGameLeaderboard2(self):
         result = GetGameLeaderboard2(_client=self.api, gameId=game_id, categoryId=category_id, page=1).perform_sync()
         log_result(result)
@@ -237,13 +226,18 @@ class TestGetRequests:
         log_result(result)
         check_model_coverage(result)
 
+    def test_GetGameRules(self):
+        result = GetGameRules(gameId=game_id, _client=self.api).perform_sync()
+        log_result(result)
+        check_model_coverage(result)
+
     def test_GetGameLevelSummary(self):
         result = GetGameLevelSummary(gameId=game_id, categoryId=level_category).perform_sync()
         log_result(result)
         check_model_coverage(result)
 
     def test_GetGameRecordHistory(self):
-        result = GetGameRecordHistory(gameId=game_id, categoryId=level_category).perform_sync()
+        result = GetGameRecordHistory(gameId=game_id, categoryId=category_id).perform_sync()
         log_result(result)
         check_model_coverage(result)
 
@@ -384,7 +378,7 @@ class TestGetRequests:
         check_model_coverage(result)
 
     def test_GetNewsList(self):
-        result = GetNewsList(gameId=game_id).perform_sync()
+        result = GetNewsList(gameId=game_id).perform_all_sync()
         log_result(result)
         check_model_coverage(result)
 

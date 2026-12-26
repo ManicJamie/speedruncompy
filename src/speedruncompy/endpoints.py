@@ -1,7 +1,4 @@
-from collections.abc import Iterable
-
 from .api import BasePaginatedRequest, GetRequest, PostRequest, SpeedrunClient
-from .datatypes import Pagination
 from .datatypes.enums import *
 from .datatypes.responses import *
 from .exceptions import deprecated
@@ -101,79 +98,6 @@ class GetGameLeaderboard2(
         )
 
 
-class GetGameLeaderboard(
-    GetRequest[r_GetGameLeaderboard],
-    BasePaginatedRequest[r_GetGameLeaderboard],
-    endpoint="GetGameLeaderboard",
-    response=r_GetGameLeaderboard,
-):
-    """A secondary leaderboard view. WARNING: Not used on the site, may be removed at any time!
-
-    ### Mandatory:
-    - @gameId
-    - @categoryId
-
-    ### Optional: # These are copied from GetGameLeaderboard2 - impart from verified
-    - @minRunDate: `Date` = Release date
-    - @maxRunDate: `Date` = Now
-    - @emulator: `EmulatorFilter`
-    - @levelId: If `categoryId` refers to a level category.
-    - @obsolete: `ObsoleteFilter` = 0
-    - @platformIds
-    - @regionIds
-    - @timer: TimerName to sort by
-    - @values: A list of `VarValues`
-    - @video: `VideoFilter` = 1 (=Required (!))
-    - @page
-    """
-
-    def __init__(
-        self,
-        gameId: str,
-        categoryId: str,
-        _client: SpeedrunClient | None = None,
-        minRunDate: Date | None = None,
-        maxRunDate: Date | None = None,
-        emulator: EmulatorFilter | None = None,
-        levelId: str | None = None,
-        obsolete: ObsoleteFilter | None = None,
-        platformIds: list[str] | None = None,
-        regionIds: list[str] | None = None,
-        timer: TimerName | None = None,
-        values: list[VarValues] | None = None,
-        video: VideoFilter | None = None,
-        **params,
-    ) -> None:
-        super().__init__(
-            _client=_client,
-            **_nested_params(
-                gameId=gameId,
-                categoryId=categoryId,
-                minRunDate=minRunDate,
-                maxRunDate=maxRunDate,
-                emulator=emulator,
-                levelId=levelId,
-                obsolete=obsolete,
-                platformIds=platformIds,
-                regionIds=regionIds,
-                timer=timer,
-                values=values,
-                video=video,
-                **params,
-            ),
-        )
-
-    # Overrides to compensate for pagination being nested
-    def _get_pagination(self, p: r_GetGameLeaderboard) -> Pagination:
-        return p.leaderboard.pagination
-
-    @classmethod
-    def _combine_pages(cls, responses: Iterable[r_GetGameLeaderboard]) -> r_GetGameLeaderboard:
-        return r_GetGameLeaderboard.model_construct(
-            leaderboard=BasePaginatedRequest._combine_pages(r.leaderboard for r in responses)
-        )
-
-
 class GetGameData(GetRequest[r_GetGameData], endpoint="GetGameData", response=r_GetGameData):
     """Gets game data used for discovering runs.
 
@@ -201,6 +125,19 @@ class GetGameSummary(GetRequest[r_GetGameSummary], endpoint="GetGameSummary", re
         self, gameId: str | None = None, gameUrl: str | None = None, _client: SpeedrunClient | None = None, **params
     ) -> None:
         super().__init__(gameId=gameId, gameUrl=gameUrl, _client=_client, **params)
+
+class GetGameRules(
+    GetRequest[r_GetGameRules], endpoint="GetGameRules", response=r_GetGameRules
+):
+    """Get all rules for a game, its categories, levels & values.
+    
+    ### Mandatory:
+    
+    """
+    def __init__(
+        self, gameId: str | None = None, _client: SpeedrunClient | None = None, **params
+    ):
+        super().__init__(gameId=gameId, _client=_client, **params)
 
 
 class GetGameRecordHistory(
@@ -600,7 +537,7 @@ class GetGuide(GetRequest[r_GetGuide], endpoint="GetGuide", response=r_GetGuide)
         super().__init__(id=id, **params)
 
 
-class GetNewsList(GetRequest[r_GetNewsList], endpoint="GetNewsList", response=r_GetNewsList):
+class GetNewsList(GetRequest[r_GetNewsList], BasePaginatedRequest[r_GetNewsList], endpoint="GetNewsList", response=r_GetNewsList):
     """Get a list of game news articles.
 
     ### Mandatory:
