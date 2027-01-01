@@ -149,9 +149,9 @@ class r_GetGameData(SpeedrunModel):
 class r_GetGameRules(SpeedrunModel):
     gameRules: str
     gameRulesUpdatedAt: Timestamp_ | None = None
-    categories: list[GameRules] = []
-    levels: list[GameRules] = []
-    values: list[GameRules] = []
+    categories: list[GameRules] | None = None
+    levels: list[GameRules] | None = None
+    values: list[GameRules] | None = None
 
 
 class r_GetGameLeaderboard(SpeedrunModel):
